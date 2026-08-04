@@ -13,6 +13,7 @@ export default function RegisterPage() {
     email: '',
     whatsapp_number: '',
     password: '',
+    confirmPassword: '',
   });
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -23,14 +24,50 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (formData.password !== formData.confirmPassword) {
+      toast.error('Password dan konfirmasi password tidak cocok.');
+      return;
+    }
+
     setIsLoading(true);
     
     try {
-      await api.post('/auth/register', formData);
-      toast.success('Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi.');
-      router.push('/login');
+      // 1. Register User
+      await api.post('/auth/register', {
+        name: formData.name,
+        email: formData.email,
+        whatsapp_number: formData.whatsapp_number,
+        password: formData.password,
+      });
+
+      // 2. Fetch Active Course
+      const coursesRes = await api.get('/courses');
+      const courses = coursesRes.data.courses;
+      
+      if (!courses || courses.length === 0) {
+        toast.error('Tidak ada kursus aktif. Pendaftaran berhasil, silakan login.');
+        router.push('/login');
+        return;
+      }
+      
+      // Ambil kursus utama (Shopee Ads Mastery yang harganya 497000 atau fallback ke course pertama)
+      const mainCourse = courses.find((c: any) => c.price === "497000" || c.price === 497000) || courses[courses.length - 1];
+      const courseId = mainCourse.id;
+
+      // 3. Checkout
+      const checkoutRes = await api.post('/transactions/checkout', { course_id: courseId });
+      
+      if (checkoutRes.data.snap_redirect_url) {
+        toast.loading('Mengarahkan ke pembayaran...');
+        window.location.href = checkoutRes.data.snap_redirect_url;
+      } else {
+        toast.success('Pendaftaran berhasil!');
+        router.push('/dashboard');
+      }
+
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Pendaftaran gagal. Silakan coba lagi.');
+      toast.error(err.response?.data?.message || 'Terjadi kesalahan. Silakan coba lagi.');
     } finally {
       setIsLoading(false);
     }
@@ -133,6 +170,31 @@ export default function RegisterPage() {
                   minLength={8}
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1.5">Konfirmasi Password</label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <Lock size={18} className="text-gray-500" />
+                </div>
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  className="input pl-11"
+                  placeholder="Masukkan ulang password"
+                  required
+                  minLength={8}
+                />
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-xs text-gray-400 text-center">
+                Dengan mendaftar, saya menerima <Link href="/terms/syarat-ketentuan" className="text-orange-500 hover:underline">terms</Link> & <Link href="/terms/kebijakan-privasi" className="text-orange-500 hover:underline">privacy policy</Link> di Marketplace Empire
+              </p>
             </div>
 
             <button

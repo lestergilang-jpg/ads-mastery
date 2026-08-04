@@ -22,13 +22,12 @@ router.post('/checkout', authMiddleware, async (req, res) => {
     const access = await query('SELECT id FROM user_courses WHERE user_id = $1 AND course_id = $2', [userId, course_id]);
     if (access.rows.length > 0) return res.status(409).json({ success: false, message: 'Anda sudah memiliki akses ke kursus ini.' });
 
-    // Cek transaksi pending yang masih ada
     const pendingTx = await query(
-      'SELECT id, snap_token FROM transactions WHERE user_id=$1 AND course_id=$2 AND status=$3',
+      'SELECT id, snap_token, snap_redirect_url FROM transactions WHERE user_id=$1 AND course_id=$2 AND status=$3',
       [userId, course_id, 'pending']
     );
     if (pendingTx.rows.length > 0 && pendingTx.rows[0].snap_token) {
-      return res.json({ success: true, snap_token: pendingTx.rows[0].snap_token, order_id: pendingTx.rows[0].id });
+      return res.json({ success: true, snap_token: pendingTx.rows[0].snap_token, snap_redirect_url: pendingTx.rows[0].snap_redirect_url, order_id: pendingTx.rows[0].id });
     }
 
     // Hitung harga (dengan voucher jika ada)
@@ -87,7 +86,7 @@ router.post('/checkout', authMiddleware, async (req, res) => {
       VALUES ($1, $2, $3, $4, 'pending', $5, $6, $7, $8)
     `, [orderId, userId, course_id, finalAmount, snap_token, snap_redirect_url, voucherId, discount]);
 
-    res.json({ success: true, snap_token, order_id: orderId });
+    res.json({ success: true, snap_token, snap_redirect_url, order_id: orderId });
   } catch (err) {
     console.error('Checkout error:', err);
     res.status(500).json({ success: false, message: 'Gagal memproses pembayaran.' });

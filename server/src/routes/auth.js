@@ -52,9 +52,21 @@ router.post('/register', async (req, res) => {
       await query('UPDATE users SET is_verified = true WHERE id = $1', [user.id]);
     }
 
+    // Auto-login setelah register agar bisa langsung checkout
+    const payload = { id: user.id, name: user.name, email: user.email, role: user.role, is_active: false };
+    const token   = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
     res.status(201).json({
       success: true,
-      message: 'Pendaftaran berhasil! Silakan cek email Anda untuk verifikasi akun (atau hubungi admin jika email tidak masuk).',
+      message: 'Pendaftaran berhasil! Mengarahkan ke pembayaran...',
+      user: payload,
     });
   } catch (err) {
     console.error('Register error:', err);

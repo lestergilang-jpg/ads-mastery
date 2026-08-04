@@ -74,7 +74,7 @@ function PaymentStatusContent() {
               Order ID: <span className="text-white">{orderId}</span>
             </div>
             <div className="flex flex-col gap-3">
-              <Link href="/dashboard/belajar" className="btn-primary py-4 justify-center">
+              <Link href="/dashboard/katalog-kursus" className="btn-primary py-4 justify-center">
                 Mulai Belajar Sekarang <ArrowRight size={18} className="ml-2" />
               </Link>
               <Link href="/dashboard" className="text-gray-400 hover:text-white transition-colors text-sm font-medium">
